@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Plus, Save } from "lucide-react";
+
+type Programme = { id?: string; title: string; slug: string; summary: string; description: string; image?: string; order: number; published: boolean };
+
+export default function ProgrammesAdmin() {
+  const [items, setItems] = useState<Programme[]>([]);
+  const [active, setActive] = useState<Programme | null>(null);
+  async function load() { setItems(await fetch("/api/cms/programmes").then((r) => r.json())); }
+  useEffect(() => { load(); }, []);
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!active) return;
+    const form = new FormData(event.currentTarget);
+    const title = String(form.get("title"));
+    const item = { ...active, title, slug: active.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""), summary: String(form.get("summary")), description: String(form.get("description")), image: String(form.get("image")), order: Number(form.get("order")), published: form.get("published") === "on" };
+    await fetch("/api/cms/programmes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+    await load(); setActive(null);
+  }
+  return (
+    <main className="p-5 lg:p-8">
+      <div className="flex items-end justify-between"><div><p className="text-xs font-black uppercase tracking-[.16em] text-[#8b5e3c]">Programme library</p><h1 className="mt-2 text-3xl font-black text-[#18372b]">Programmes</h1></div><button onClick={() => setActive({ title: "", slug: "", summary: "", description: "", image: "", order: items.length + 1, published: true })} className="flex h-11 items-center gap-2 rounded-[6px] bg-[#0b5d3b] px-5 text-sm font-black text-white"><Plus size={17} /> Add programme</button></div>
+      <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {items.map((item) => (
+          <button key={item.id ?? item.slug} onClick={() => setActive(item)} className="text-left">
+            {item.image && <img src={item.image} alt="" className="h-40 w-full rounded-t-[8px] object-cover" />}
+            <div className="rounded-b-[8px] border border-t-0 border-[#0b5d3b]/10 bg-white p-5">
+              <div className="flex items-center justify-between"><p className="text-xs font-black uppercase tracking-[.12em] text-[#8b5e3c]">Programme {item.order}</p><span className={`h-2 w-2 rounded-full ${item.published ? "bg-[#6baf6b]" : "bg-[#b7b7b0]"}`} /></div>
+              <h2 className="mt-3 font-black text-[#18372b]">{item.title}</h2><p className="mt-2 line-clamp-2 text-sm leading-6 text-[#718078]">{item.summary}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+      {active && <div className="fixed inset-0 z-50 grid place-items-center bg-[#063d28]/45 p-4"><form onSubmit={save} className="max-h-[92vh] w-full max-w-[720px] overflow-y-auto rounded-[8px] bg-white p-6">
+        <div className="flex items-center justify-between"><h2 className="text-xl font-black text-[#18372b]">{active.title || "Programme editor"}</h2><button type="button" onClick={() => setActive(null)} className="text-sm font-bold text-[#718078]">Close</button></div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <label className="text-xs font-bold sm:col-span-2">Title<input required name="title" defaultValue={active.title} className="mt-2 h-11 w-full rounded-[6px] border border-[#0b5d3b]/20 px-3" /></label>
+          <label className="text-xs font-bold">Display order<input type="number" name="order" defaultValue={active.order} className="mt-2 h-11 w-full rounded-[6px] border border-[#0b5d3b]/20 px-3" /></label>
+          <label className="text-xs font-bold">Featured image<input name="image" defaultValue={active.image ?? ""} placeholder="/images/file.jpg" className="mt-2 h-11 w-full rounded-[6px] border border-[#0b5d3b]/20 px-3" /></label>
+          <label className="text-xs font-bold sm:col-span-2">Summary<input name="summary" defaultValue={active.summary} className="mt-2 h-11 w-full rounded-[6px] border border-[#0b5d3b]/20 px-3" /></label>
+          <label className="text-xs font-bold sm:col-span-2">Description<textarea name="description" rows={7} defaultValue={active.description} className="mt-2 w-full rounded-[6px] border border-[#0b5d3b]/20 px-3 py-2" /></label>
+          <label className="flex items-center gap-3 text-sm font-bold sm:col-span-2"><input type="checkbox" name="published" defaultChecked={active.published} /> Published</label>
+        </div>
+        <div className="mt-6 flex justify-end"><button className="flex h-11 items-center gap-2 rounded-[6px] bg-[#0b5d3b] px-5 text-sm font-black text-white"><Save size={16} /> Save programme</button></div>
+      </form></div>}
+    </main>
+  );
+}
