@@ -6,7 +6,7 @@ import { getContentBlock, getContentBlocks, getSiteSetting } from "@/lib/content
 
 export async function SiteShell({ children, page }: { children: React.ReactNode; page?: string }) {
   const organisation = await getSiteSetting("siteName", "ROCK OF HOPE");
-  const logo = await getContentBlock("header", "logo-image", "/roho-main-logo.png");
+  const logo = await getContentBlock("header", "logo-image", "/roho-emblem-dark.png");
   const extraBlocks = page ? await getContentBlocks(page) : [];
   return (
     <div className="public-shell">
