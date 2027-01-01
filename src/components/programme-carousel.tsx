@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -27,6 +27,8 @@ export interface ProgrammeItem {
   imageAlt: string;
   icon: React.ElementType;
 }
+
+export type ManagedProgrammeItem = Omit<ProgrammeItem, "icon">;
 
 const programmesData: ProgrammeItem[] = [
   {
@@ -111,23 +113,78 @@ const programmesData: ProgrammeItem[] = [
   },
 ];
 
-export function ProgrammeCarousel() {
+const programmeIcons: Record<string, React.ElementType> = {
+  heritage: Palette,
+  tourism: Mountain,
+  youth: Users,
+  women: HeartHandshake,
+  craft: Briefcase,
+  environment: Sprout,
+  education: BookOpen,
+  inclusion: Eye,
+};
+
+function withIcon(programme: ManagedProgrammeItem): ProgrammeItem {
+  return { ...programme, icon: programmeIcons[programme.id] ?? Sprout };
+}
+
+export function ProgrammeCarousel({ items }: { items?: ManagedProgrammeItem[] }) {
+  const [visibleProgrammes, setVisibleProgrammes] = useState(() => items?.length ? items.map(withIcon) : programmesData);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    if (items?.length) return;
+
+    let cancelled = false;
+    async function loadProgrammes() {
+      try {
+        const response = await fetch("/api/cms/programmes");
+        if (!response.ok) throw new Error("Unable to load public programmes");
+        const records = await response.json() as Array<{
+          slug: string;
+          title: string;
+          summary: string;
+          description: string;
+          image?: string | null;
+          published: boolean;
+        }>;
+        if (cancelled || records.length === 0) return;
+        const published = records.filter((programme) => programme.published);
+        if (published.length === 0) return;
+        setVisibleProgrammes(published.map((programme) => withIcon({
+          id: programme.slug,
+          title: programme.title,
+          category: "ROHO Programme",
+          description: programme.summary,
+          fullDetails: programme.description,
+          image: programme.image || programmesData.find((item) => item.id === programme.slug)?.image || "/images/youth-learning.jpg",
+          imageAlt: programme.title,
+        })));
+        setActiveIdx(0);
+      } catch {
+        if (!cancelled) setLoadError("Published programmes could not be refreshed. Showing standard focus areas.");
+      }
+    }
+    void loadProgrammes();
+    return () => { cancelled = true; };
+  }, [items]);
 
   const nextProg = () => {
-    setActiveIdx((prev) => (prev + 1) % programmesData.length);
+    setActiveIdx((prev) => (prev + 1) % visibleProgrammes.length);
   };
 
   const prevProg = () => {
-    setActiveIdx((prev) => (prev - 1 + programmesData.length) % programmesData.length);
+    setActiveIdx((prev) => (prev - 1 + visibleProgrammes.length) % visibleProgrammes.length);
   };
 
-  const activeProg = programmesData[activeIdx];
+  const activeProg = visibleProgrammes[activeIdx];
   const IconComponent = activeProg.icon;
 
   return (
     <section className="bg-[#f8f6ee] py-20 dark:bg-[#062c1e] transition-colors">
       <div className="content-shell">
+        {loadError && <p role="status" className="mb-5 text-xs text-[#8b5e3c]">{loadError}</p>}
 
         {/* Section Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-12">
@@ -159,7 +216,7 @@ export function ProgrammeCarousel() {
 
         {/* Category Pills Slider Bar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 no-scrollbar">
-          {programmesData.map((prog, idx) => {
+          {visibleProgrammes.map((prog, idx) => {
             const Icon = prog.icon;
             const isSelected = idx === activeIdx;
             return (
@@ -200,7 +257,7 @@ export function ProgrammeCarousel() {
 
               <div className="absolute top-6 left-6 flex items-center gap-2 rounded-full bg-[#063d28]/90 px-4 py-1.5 text-xs font-bold text-[#d4af37] backdrop-blur border border-[#d4af37]/30">
                 <IconComponent size={15} />
-                <span>0{activeIdx + 1} / 0{programmesData.length}</span>
+                <span>{String(activeIdx + 1).padStart(2, "0")} / {String(visibleProgrammes.length).padStart(2, "0")}</span>
               </div>
 
               <div className="absolute bottom-6 left-6 right-6 text-white">

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { motion, AnimatePresence, Variants } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Sparkles, MapPin, ShieldCheck } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Sparkles } from "lucide-react";
 
 export interface HeroSlideData {
   id: string;
@@ -87,15 +88,12 @@ const defaultSlides: HeroSlideData[] = [
 export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSlideData[] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [direction, setDirection] = useState<"left" | "right">("right");
 
   const nextSlide = useCallback(() => {
-    setDirection("right");
     setCurrentIndex((prev) => (prev + 1) % slides.length);
   }, [slides.length]);
 
   const prevSlide = useCallback(() => {
-    setDirection("left");
     setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
   }, [slides.length]);
 
@@ -109,79 +107,46 @@ export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSl
 
   const slide = slides[currentIndex];
 
-  const slideVariants: Variants = {
-    enter: (dir: string) => ({
-      x: dir === "right" ? "100%" : "-100%",
-      opacity: 0.2,
-      scale: 1.08,
-    }),
-    center: {
-      x: "0%",
-      opacity: 1,
-      scale: 1,
-      transition: {
-        duration: 0.9,
-        ease: "easeOut",
-      },
-    },
-    exit: (dir: string) => ({
-      x: dir === "right" ? "-50%" : "50%",
-      opacity: 0.2,
-      scale: 1.05,
-      transition: {
-        duration: 0.7,
-        ease: "easeOut",
-      },
-    }),
-  };
-
   return (
-    <section className="relative overflow-hidden text-white select-none min-h-[680px] lg:min-h-[720px] bg-black">
+    <section className="relative min-h-[640px] overflow-hidden bg-[#031c14] text-white lg:min-h-[700px]">
 
       {/* Full-Bleed Sliding Photo Background */}
       <div className="absolute inset-0 z-0 overflow-hidden">
-        <AnimatePresence custom={direction} mode="wait">
+        <AnimatePresence initial={false} mode="sync">
           <motion.div
             key={slide.id + "-bg"}
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            className="absolute inset-0 h-full w-full"
+            initial={{ opacity: 0, scale: 1.035 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
+            className="absolute inset-0"
           >
-            <img
+            <Image
               src={slide.image}
               alt={slide.imageAlt}
-              className="h-full w-full object-cover object-center"
+              fill
+              priority={currentIndex === 0}
+              sizes="100vw"
+              className="object-cover object-center"
             />
           </motion.div>
         </AnimatePresence>
 
-        {/* Text-Safe Dual Gradient Overlays */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#063d28]/95 via-[#063d28]/85 to-black/60 z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#063d28] via-transparent to-black/40 z-10" />
-
-        {/* Soft Woven Background Pattern */}
-        <div className="absolute inset-0 opacity-15 soft-pattern z-10 pointer-events-none" />
-        <div className="absolute inset-0 woven-pattern-bg opacity-25 z-10 pointer-events-none" />
+        <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#032f21]/95 via-[#063d28]/75 to-[#063d28]/20" />
+        <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#031c14] via-transparent to-black/20" />
       </div>
 
       {/* Main Content Container */}
-      <div className="content-shell relative z-20 min-h-[720px] lg:min-h-[780px] pt-28 pb-16 lg:pt-36 lg:pb-20 flex flex-col justify-between">
-
-        {/* Content & Floating Preview Panel Grid */}
-        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_.85fr] min-h-[480px]">
-
-          {/* Left Text Block */}
-          <div className="max-w-[700px]">
+      <div className="content-shell relative z-20 flex min-h-[640px] flex-col justify-between pb-12 pt-28 lg:min-h-[700px] lg:pb-14 lg:pt-32">
+        <div className="flex flex-1 items-center py-8 lg:py-10">
+          <div className="max-w-[760px]">
             <AnimatePresence mode="wait">
               <motion.div
                 key={slide.id + "-text"}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
               >
                 {/* Eyebrow Badge */}
                 <div className="mb-5 flex items-center gap-3">
@@ -193,7 +158,7 @@ export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSl
                 </div>
 
                 {/* Main Heading */}
-                <h1 className="display-font text-[44px] leading-[1.03] font-normal sm:text-[62px] lg:text-[76px] tracking-tight text-white drop-shadow-md">
+                <h1 className="display-font text-[42px] font-normal leading-[1.05] tracking-tight text-white drop-shadow-md sm:text-[60px] lg:text-[72px]">
                   {slide.titleLead} <br />
                   <span className="relative inline-block font-extrabold text-[#d4af37]">
                     {slide.titleHighlight}
@@ -203,12 +168,12 @@ export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSl
                 </h1>
 
                 {/* Introductory Paragraph */}
-                <p className="serif-font mt-6 max-w-[620px] text-lg sm:text-xl leading-8 text-white/90 drop-shadow-sm">
+                <p className="serif-font mt-5 max-w-[620px] text-lg leading-8 text-white/90 drop-shadow-sm sm:text-xl">
                   {slide.intro}
                 </p>
 
                 {/* Call-to-Action Buttons */}
-                <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Link
                     href={slide.primaryButtonText ? slide.primaryButtonLink : "/programmes"}
                     className="inline-flex items-center justify-center gap-3 rounded-[4px] bg-[#d4af37] px-8 py-4 text-sm font-black text-[#063d28] shadow-lg shadow-[#d4af37]/20 transition-all hover:bg-[#e2c45a] hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
@@ -225,81 +190,36 @@ export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSl
               </motion.div>
             </AnimatePresence>
           </div>
-
-          {/* Right Floating Glassmorphic Slide Preview Card */}
-          <div className="hidden lg:block relative">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={slide.id + "-card"}
-                initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: -15 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                className="relative overflow-hidden rounded-2xl border border-white/20 bg-black/40 backdrop-blur-xl p-8 shadow-2xl text-white max-w-md ml-auto"
-              >
-                {/* Header Badge */}
-                <div className="flex items-center justify-between border-b border-white/15 pb-4 mb-5">
-                  <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#d4af37]">
-                    <MapPin size={14} />
-                    Documentary Photo Focus
-                  </span>
-                  <span className="text-xs font-extrabold text-white/70">
-                    0{currentIndex + 1} / 0{slides.length}
-                  </span>
-                </div>
-
-                {/* Slide Preview Title & Badge */}
-                <span className="inline-block rounded-full bg-[#d4af37]/20 px-3 py-1 text-xs font-bold text-[#d4af37] border border-[#d4af37]/30 mb-3">
-                  {slide.badge}
-                </span>
-
-                <h3 className="display-font text-xl font-bold leading-snug">
-                  {slide.imageAlt}
-                </h3>
-
-                {/* ROHO Principle Note */}
-                <div className="mt-6 pt-5 border-t border-white/15 flex items-start gap-3 text-xs text-white/85">
-                  <ShieldCheck size={20} className="text-[#d4af37] shrink-0 mt-0.5" />
-                  <p className="leading-5">
-                    <strong className="text-white">ROHO Ethos:</strong> Community knowledge leads. Informed consent and local participation build lasting dignity.
-                  </p>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
         </div>
 
-        {/* Interactive Controls & Slide Tabs */}
-        <div className="mt-12 pt-6 border-t border-white/20 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between z-30">
-
-          {/* Slide Indicator Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <div className="mt-8 flex flex-col gap-4 border-t border-white/20 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2" role="group" aria-label="Choose a featured story">
             {slides.map((item, idx) => (
               <button
                 key={item.id}
-                onClick={() => {
-                  setDirection(idx > currentIndex ? "right" : "left");
-                  setCurrentIndex(idx);
-                }}
-                className={`flex items-center gap-2.5 rounded-full px-4 py-2 text-xs font-bold transition-all border ${
-                  idx === currentIndex
-                    ? "bg-[#d4af37] text-[#063d28] border-[#d4af37] shadow-lg"
-                    : "bg-black/30 backdrop-blur text-white/80 border-white/20 hover:bg-white/20 hover:text-white"
-                }`}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
                 aria-label={`Go to slide ${idx + 1}`}
+                aria-current={idx === currentIndex ? "true" : undefined}
+                className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${
+                  idx === currentIndex
+                    ? "w-10 bg-[#d4af37]"
+                    : "w-5 bg-white/40 hover:bg-white/75"
+                }`}
               >
-                <span>0{idx + 1}</span>
-                <span className="hidden md:inline">{item.badge}</span>
+                <span className="sr-only">{item.badge}</span>
               </button>
             ))}
           </div>
 
-          {/* Autoplay & Direction Controls */}
           <div className="flex items-center gap-3">
+            <span className="mr-1 text-xs font-semibold tabular-nums text-white/70">
+              {String(currentIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+            </span>
             <button
+              type="button"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/30 backdrop-blur text-white transition hover:bg-white/20 hover:border-white"
+              className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/25 text-white transition hover:border-white hover:bg-white/15"
               aria-label={isPlaying ? "Pause auto slide" : "Play auto slide"}
               title={isPlaying ? "Pause autoplay" : "Start autoplay"}
             >
@@ -308,15 +228,17 @@ export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSl
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={prevSlide}
-                className="grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/30 backdrop-blur text-white transition hover:bg-[#d4af37] hover:text-[#063d28] hover:border-[#d4af37]"
+                className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/25 text-white transition hover:border-[#d4af37] hover:bg-[#d4af37] hover:text-[#063d28]"
                 aria-label="Previous slide"
               >
                 <ChevronLeft size={22} />
               </button>
               <button
+                type="button"
                 onClick={nextSlide}
-                className="grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-black/30 backdrop-blur text-white transition hover:bg-[#d4af37] hover:text-[#063d28] hover:border-[#d4af37]"
+                className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-black/25 text-white transition hover:border-[#d4af37] hover:bg-[#d4af37] hover:text-[#063d28]"
                 aria-label="Next slide"
               >
                 <ChevronRight size={22} />
@@ -328,8 +250,6 @@ export function AnimatedHeroSlider({ slides = defaultSlides }: { slides?: HeroSl
 
       </div>
 
-      {/* Bottom Signature Woven Line */}
-      <div className="absolute bottom-0 left-0 right-0 woven-line opacity-90 z-20" />
     </section>
   );
 }

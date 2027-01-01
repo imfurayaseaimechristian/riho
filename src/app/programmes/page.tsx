@@ -2,22 +2,29 @@ import { ArrowUpRight, Palette, Mountain, Users, HeartHandshake, Briefcase, Spro
 import { SiteShell } from "@/components/site-shell";
 import { PageHero } from "@/components/page-hero";
 import { getContentBlock } from "@/lib/content";
-import { ProgrammeCarousel } from "@/components/programme-carousel";
-import { FadeIn, StaggerContainer, StaggerItem } from "@/components/scroll-reveal";
+import { ManagedProgrammeItem, ProgrammeCarousel } from "@/components/programme-carousel";
+import { FadeIn } from "@/components/scroll-reveal";
+import { prisma } from "@/lib/prisma";
 
 export default async function ProgrammesPage() {
-  const programmeBlocks = await Promise.all([
-    getContentBlock("programmes", "programme-heritage", "Documenting and preserving oral histories, music, dance, clothing, crafts and intergenerational knowledge."),
-    getContentBlock("programmes", "programme-tourism", "Training local guides, strengthening cooperatives and connecting responsible initiatives with markets."),
-    getContentBlock("programmes", "programme-youth", "Supporting hospitality, craft, digital, fashion and entrepreneurship pathways."),
-    getContentBlock("programmes", "programme-women", "Building technical, business, leadership and cooperative opportunities for women."),
-    getContentBlock("programmes", "programme-craft", "Improving product quality, costing, packaging and responsible market access."),
-    getContentBlock("programmes", "programme-environment", "Promoting conservation awareness, waste reduction and appropriate local action."),
-    getContentBlock("programmes", "programme-education", "Creating school, university, workshop and international learning connections."),
-    getContentBlock("programmes", "programme-inclusive", "Supporting accessible experiences and participation of persons with disabilities."),
+  const [programmeBlocks, managedProgrammes] = await Promise.all([
+    Promise.all([
+      getContentBlock("programmes", "programme-heritage", "Documenting and preserving oral histories, music, dance, clothing, crafts and intergenerational knowledge."),
+      getContentBlock("programmes", "programme-tourism", "Training local guides, strengthening cooperatives and connecting responsible initiatives with markets."),
+      getContentBlock("programmes", "programme-youth", "Supporting hospitality, craft, digital, fashion and entrepreneurship pathways."),
+      getContentBlock("programmes", "programme-women", "Building technical, business, leadership and cooperative opportunities for women."),
+      getContentBlock("programmes", "programme-craft", "Improving product quality, costing, packaging and responsible market access."),
+      getContentBlock("programmes", "programme-environment", "Promoting conservation awareness, waste reduction and appropriate local action."),
+      getContentBlock("programmes", "programme-education", "Creating school, university, workshop and international learning connections."),
+      getContentBlock("programmes", "programme-inclusive", "Supporting accessible experiences and participation of persons with disabilities."),
+    ]),
+    prisma.programme.findMany({ where: { published: true }, orderBy: { order: "asc" } }).catch((error) => {
+      console.error("Unable to load published programmes", error);
+      return [];
+    }),
   ]);
 
-  const editableProgrammes = [
+  const fallbackProgrammes = [
     { title: "Cultural Heritage Preservation", text: programmeBlocks[0], icon: Palette, category: "Heritage" },
     { title: "Community-Based Tourism", text: programmeBlocks[1], icon: Mountain, category: "Tourism" },
     { title: "Youth Skills & Employment", text: programmeBlocks[2], icon: Users, category: "Youth Pathways" },
@@ -27,6 +34,24 @@ export default async function ProgrammesPage() {
     { title: "Cultural Education & Exchange", text: programmeBlocks[6], icon: BookOpen, category: "Learning" },
     { title: "Inclusive Tourism", text: programmeBlocks[7], icon: Eye, category: "Universal Access" },
   ];
+  const programmeIcons = [Palette, Mountain, Users, HeartHandshake, Briefcase, Sprout, BookOpen, Eye];
+  const editableProgrammes = managedProgrammes.length
+    ? managedProgrammes.map((programme, index) => ({
+      title: programme.title,
+      text: programme.summary || programme.description,
+      icon: programmeIcons[index % programmeIcons.length],
+      category: "ROHO Programme",
+    }))
+    : fallbackProgrammes;
+  const carouselItems: ManagedProgrammeItem[] = managedProgrammes.map((programme) => ({
+    id: programme.slug,
+    title: programme.title,
+    category: "ROHO Programme",
+    description: programme.summary,
+    fullDetails: programme.description,
+    image: programme.image || "/images/youth-learning.jpg",
+    imageAlt: programme.title,
+  }));
 
   return (
     <SiteShell page="programmes">
@@ -69,7 +94,7 @@ export default async function ProgrammesPage() {
       </section>
 
       {/* Interactive Programme Carousel */}
-      <ProgrammeCarousel />
+      <ProgrammeCarousel items={carouselItems} />
 
       {/* Comprehensive Programme Grid */}
       <section className="content-shell py-24">

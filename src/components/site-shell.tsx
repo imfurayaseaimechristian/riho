@@ -2,18 +2,26 @@ import { Header } from "./header";
 import { Footer } from "./footer";
 import { Suspense } from "react";
 import { AnalyticsTracker } from "./analytics-tracker";
-import { getContentBlock, getContentBlocks, getSiteSetting } from "@/lib/content";
+import { getContentBlocks, getManagedSitePages, getSiteSetting } from "@/lib/content";
+import { notFound } from "next/navigation";
 
 export async function SiteShell({ children, page }: { children: React.ReactNode; page?: string }) {
   const organisation = await getSiteSetting("siteName", "ROCK OF HOPE");
-  const logo = await getContentBlock("header", "logo-image", "/roho-emblem-dark.png");
+  const managedPages = await getManagedSitePages();
+  const currentPage = managedPages.find((sitePage) => sitePage.slug === page);
+  if (currentPage && currentPage.status !== "published") notFound();
+
+  const hiddenPageSlugs = managedPages
+    .filter((sitePage) => sitePage.status !== "published")
+    .map((sitePage) => sitePage.slug);
+  const pageTitles = Object.fromEntries(managedPages.map((sitePage) => [sitePage.slug, sitePage.title]));
   const extraBlocks = page ? await getContentBlocks(page) : [];
   return (
     <div className="public-shell">
       <Suspense fallback={null}>
         <AnalyticsTracker />
       </Suspense>
-      <Header logo={logo} organisation={organisation} />
+      <Header organisation={organisation} hiddenPageSlugs={hiddenPageSlugs} pageTitles={pageTitles} />
       <main>
         {children}
         {extraBlocks.length > 0 && (

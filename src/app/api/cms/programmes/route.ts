@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 export async function GET() {
   try {
     return NextResponse.json(await prisma.programme.findMany({ orderBy: { order: "asc" } }));
-  } catch {
-    return NextResponse.json([]);
+  } catch (error) {
+    console.error("Unable to load programmes", error);
+    return NextResponse.json({ error: "Unable to load programmes" }, { status: 500 });
   }
 }
 
